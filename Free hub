@@ -1,0 +1,145 @@
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local WS = game:GetService("Workspace")
+local RunS = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local VU = game:GetService("VirtualUser")
+local Cam = WS.CurrentCamera
+local LP = Players.LocalPlayer
+
+-- Config
+local Config = {
+    Farm = false, Attack = false, ESP = true, Aura = false, Fruit = false, Stats = false
+}
+
+-- ESP
+local ESP = {}
+for _,p in pairs(Players:GetPlayers())do
+    if p~=LP then
+        local b=Drawing.new("Square");b.Thickness=2;b.Filled=false;b.Color=Color3.new(1,0,0);b.Transparency=1;b.Visible=false
+        local n=Drawing.new("Text");n.Size=16;n.Center=true;n.Outline=true;n.Font=2;n.Color=Color3.new(1,1,1);n.Visible=false
+        ESP[p]={Box=b,Name=n}
+    end
+end
+
+RunS.Heartbeat:Connect(function()
+    for p,esp in pairs(ESP)do
+        if p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
+            local rp=p.Character.HumanoidRootPart
+            local vec,on=Cam:WorldToViewportPoint(rp.Position)
+            if on and Config.ESP then
+                esp.Box.Size=Vector2.new(2000/rp.Position.Magnitude*50,2000/rp.Position.Magnitude*80)
+                esp.Box.Position=Vector2.new(vec.X-esp.Box.Size.X/2,vec.Y-esp.Box.Size.Y/2)
+                esp.Box.Visible=true
+                esp.Name.Text=p.Name.." ["..math.floor((LP.Character.HumanoidRootPart.Position-rp.Position).Magnitude).."]"
+                esp.Name.Position=Vector2.new(vec.X,vec.Y-30)
+                esp.Name.Visible=true
+            else
+                esp.Box.Visible=false;esp.Name.Visible=false
+            end
+        end
+    end
+end)
+
+-- Fast Attack
+spawn(function()
+    while BFGod do
+        if Config.Attack and LP.Character then
+            local tool=LP.Character:FindFirstChildOfClass("Tool")
+            if tool then
+                VU:CaptureController()
+                VU:ClickButton1(Vector2.new())
+                tool:Activate()
+            end
+        end
+        wait(0.01)
+    end
+end)
+
+-- Auto Farm
+function Farm()
+    spawn(function()
+        while Config.Farm do
+            pcall(function()
+                for _,v in pairs(WS.Enemies:GetChildren())do
+                    if v:FindFirstChild("HumanoidRootPart")and v.Humanoid.Health>0 then
+                        LP.Character.HumanoidRootPart.CFrame=v.HumanoidRootPart.CFrame*CFrame.new(0,10,0)
+                        VU:CaptureController()
+                        VU:ClickButton1(Vector2.new())
+                    end
+                end
+            end)
+            wait(0.1)
+        end
+    end)
+end
+
+-- Kill Aura
+function Aura()
+    spawn(function()
+        while Config.Aura do
+            for _,p in pairs(Players:GetPlayers())do
+                if p~=LP and p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
+                    local dist=(LP.Character.HumanoidRootPart.Position-p.Character.HumanoidRootPart.Position).Magnitude
+                    if dist<30 then
+                        LP.Character.HumanoidRootPart.CFrame=p.Character.HumanoidRootPart.CFrame*CFrame.new(0,5,0)
+                        VU:CaptureController()
+                        VU:ClickButton1(Vector2.new())
+                    end
+                end
+            end
+            wait(0.1)
+        end
+    end)
+end
+
+-- Auto Fruit
+function GetFruit()
+    spawn(function()
+        while Config.Fruit do
+            for _,v in pairs(WS:GetChildren())do
+                if v.Name:find("Mushroom")or v.Name:find("Leopard")or v.Name:find("Fruit")then
+                    if v:FindFirstChild("Handle")then
+                        LP.Character.HumanoidRootPart.CFrame=v.Handle.CFrame
+                        fireclickdetector(v:FindFirstChildOfClass("ClickDetector"))
+                    end
+                end
+            end
+            wait(0.5)
+        end
+    end)
+end
+
+-- Auto Stats
+function Stats()
+    spawn(function()
+        while Config.Stats do
+            pcall(function()
+                RS.Remotes.CommF_:InvokeServer("AddPoint","Melee",1)
+            end)
+            wait(0.1)
+        end
+    end)
+end
+
+-- Toggles F1-F6
+UIS.InputBegan:Connect(function(i)
+    if i.KeyCode==Enum.KeyCode.F1 then Config.Farm=not Config.Farm;Farm();print("Farm:",Config.Farm)end
+    if i.KeyCode==Enum.KeyCode.F2 then Config.Attack=not Config.Attack;print("Attack:",Config.Attack)end
+    if i.KeyCode==Enum.KeyCode.F3 then Config.ESP=not Config.ESP;print("ESP:",Config.ESP)end
+    if i.KeyCode==Enum.KeyCode.F4 then Config.Aura=not Config.Aura;Aura();print("Aura:",Config.Aura)end
+    if i.KeyCode==Enum.KeyCode.F5 then Config.Fruit=not Config.Fruit;GetFruit();print("Fruit:",Config.Fruit)end
+    if i.KeyCode==Enum.KeyCode.F6 then Config.Stats=not Config.Stats;Stats();print("Stats:",Config.Stats)end
+end)
+
+Players.PlayerAdded:Connect(function(p)
+    p.CharacterAdded:Connect(function()
+        wait(1)
+        local b=Drawing.new("Square");b.Thickness=2;b.Filled=false;b.Color=Color3.new(1,0,0);b.Transparency=1;b.Visible=false
+        local n=Drawing.new("Text");n.Size=16;n.Center=true;n.Outline=true;n.Font=2;n.Color=Color3.new(1,1,1);n.Visible=false
+        ESP[p]={Box=b,Name=n}
+    end)
+end)
+
+print("🗡️ Blox Fruits God LOADED!")
+print("F1=Farm F2=Attack F3=ESP F4=Aura F5=Fruit F6=Stats")
